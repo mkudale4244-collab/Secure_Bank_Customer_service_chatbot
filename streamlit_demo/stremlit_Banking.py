@@ -8,7 +8,7 @@ from pathlib import Path
 import streamlit as st
 from dotenv import load_dotenv
 
-from app import askllm_customer_response, SYSTEM_PROMPT, DEFAULT_MODEL
+from app import askllm_customer_response, get_or_create_session, SYSTEM_PROMPT, DEFAULT_MODEL, BOT_NAME
 
 
 # ============================================================
@@ -16,6 +16,7 @@ from app import askllm_customer_response, SYSTEM_PROMPT, DEFAULT_MODEL
 # ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
+ASSETS_DIR = BASE_DIR / "assets"
 load_dotenv(BASE_DIR / ".env")
 
 st.set_page_config(
@@ -24,7 +25,9 @@ st.set_page_config(
     layout="centered",
 )
 
-st.title("Secure Bank Customer Service Chat Bot")
+st.image(str(ASSETS_DIR / "vaultassist-bot.png"), width=140)
+st.title(f"{BOT_NAME} Banking Customer Service Support")
+st.caption("Your secure banking support assistant for accounts, cards, UPI, transactions, loans, ATM, KYC, net banking, and complaints.")
 #st.caption("Banking customer service assistant with intent routing, complaint triage, sentiment escalation, PII safety, and prompt-injection defense.")
 
 
@@ -42,6 +45,7 @@ with st.sidebar:
 
     if st.button("Clear chat"):
         st.session_state.messages = []
+        st.session_state.banking_session_id = get_or_create_session()
         st.rerun()
 
     st.markdown("---")
@@ -52,11 +56,14 @@ with st.sidebar:
 # Session State
 # ============================================================
 
+if "banking_session_id" not in st.session_state:
+    st.session_state.banking_session_id = get_or_create_session()
+
 if "messages" not in st.session_state:
     st.session_state.messages = [
         {
             "role": "assistant",
-            "content": "Hello, I'm here to help you with your banking query or complaint. Please tell me what issue you are facing.\n\nFor your safety, please do not share OTP, PIN, password, CVV, full card number, or full account number."
+            "content": f"Hello, I'm {BOT_NAME}, your secure banking support assistant. How can I help you today with your banking query or complaint?\n\nFor your safety, please do not share OTP, PIN, password, CVV, full card number, or full account number."
         }
     ]
 
@@ -110,6 +117,7 @@ if user_prompt:
                 system_prompt=SYSTEM_PROMPT,
                 chat_history=chat_history,
                 model=st.session_state["openai_model"],
+                session_id=st.session_state["banking_session_id"],
             )
 
         st.markdown(customer_response)
